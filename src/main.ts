@@ -241,79 +241,6 @@ function normalizePath(path: string): string {
   if (cleanPath === "" || cleanPath === "/") return "/";
   return cleanPath.endsWith("/") ? cleanPath : `${cleanPath}/`;
 }
-function initLanding(): void {
-  const flower = document.getElementById("flowerWrap");
-  const title = document.getElementById("abyssWrap");
-  const scene = document.getElementById("scene");
-  const enterButton = document.getElementById("enterButton");
-  window.addEventListener("pageshow", event => {
-    if (event.persisted) window.location.reload();
-  });
-  if (flower && title) {
-    window.setTimeout(() => title.classList.add("show"), 3350);
-  }
-  if (scene && enterButton instanceof HTMLAnchorElement) {
-    const landingLink = enterButton;
-    landingLink.addEventListener("click", event => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      if (scene.classList.contains("leaving")) return;
-      scene.classList.add("leaving");
-      const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180;
-      window.setTimeout(() => window.location.assign(landingLink.href), duration);
-    });
-  }
-  window.addEventListener("keydown", event => {
-    if (event.key !== "Enter" || event.repeat) return;
-    event.preventDefault();
-    enterButton?.click();
-  });
-}
-function initHomeLanding(): void {
-  const scene = document.querySelector<HTMLElement>(".home-scene");
-  const description = document.getElementById("homeDescription");
-  const enterLink = document.querySelector<HTMLAnchorElement>("#homeEnter");
-  const enterLabel = document.getElementById("homeEnterLabel");
-  const scrollHint = document.getElementById("homeScrollHint");
-  if (!scene || !description || !enterLink || !enterLabel || !scrollHint) {
-    throw new Error("The Abyss home screen could not be initialized.");
-  }
-  const copy = localeCopy[language];
-  document.documentElement.lang = language;
-  description.textContent = copy.homeLandingText;
-  enterLabel.textContent = copy.homeLandingEnter;
-  scrollHint.textContent = copy.homeLandingScroll;
-  let opening = false;
-  let touchStartY: number | null = null;
-  const openMain = () => {
-    if (opening) return;
-    opening = true;
-    scene.classList.add("is-opening");
-    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1050;
-    window.setTimeout(() => window.location.assign("/main/"), duration);
-  };
-  enterLink.addEventListener("click", event => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    openMain();
-  });
-  window.addEventListener("wheel", event => {
-    if (event.deltaY > 8) openMain();
-  }, { passive: true });
-  scene.addEventListener("touchstart", event => {
-    touchStartY = event.touches[0]?.clientY ?? null;
-  }, { passive: true });
-  scene.addEventListener("touchend", event => {
-    const endY = event.changedTouches[0]?.clientY;
-    if (touchStartY !== null && endY !== undefined && touchStartY - endY > 30) openMain();
-    touchStartY = null;
-  }, { passive: true });
-  window.addEventListener("keydown", event => {
-    if (event.key !== "ArrowDown" && event.key !== "PageDown" && event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    openMain();
-  });
-}
 function effectsMarkup(): string {
   return `<div class="click-flash" id="clickFlash"></div><div class="heart-particles" id="heartParticles" aria-hidden="true"></div>`;
 }
@@ -409,7 +336,7 @@ function renderFooter(): string {
   return `<footer class="site-footer">
     <div class="footer-main">
       <div class="footer-intro">
-        <a class="footer-brand" href="/home/"><img src="/abyss-avatar.png?v=2" alt="" aria-hidden="true"><span>ABYSS</span></a>
+        <a class="footer-brand" href="/main/"><img src="/abyss-avatar.png?v=2" alt="" aria-hidden="true"><span>ABYSS</span></a>
         <p>${copy.footerBlurb}</p>
       </div>
       <div class="footer-column"><h2>${copy.footerPlatform}</h2>${platformLinks}</div>
@@ -470,7 +397,7 @@ async function renderPage(path: string): Promise<void> {
       : `<div class="aside-card"><p class="side-label">${copy.aboutLabel}</p><h2>abyss700</h2><p>${copy.aboutRole}</p><a href="/about/">${copy.profileLink} <span>↗</span></a></div><div class="aside-card"><p class="side-label">${copy.projectLabel}</p><h2>abyssBOT</h2><p>${copy.projectText}</p><a href="/bots/abyssbot/">${copy.moreLink} <span>↗</span></a></div>`;
   app.innerHTML = `<div class="site-page" id="scene" data-theme="${theme}">
     <header class="site-header">
-      <a class="brand" href="/home/" aria-label="${copy.siteName}"><img class="brand-mark" src="/abyss-avatar.png?v=2" alt="" aria-hidden="true"><span class="brand-name">ABYSS</span></a>
+      <a class="brand" href="/main/" aria-label="${copy.siteName}"><img class="brand-mark" src="/abyss-avatar.png?v=2" alt="" aria-hidden="true"><span class="brand-name">ABYSS</span></a>
       <div class="menu-panel" id="primaryMenuPanel">
         ${renderNavigation(path, navigation, copy.navLabel, "site-nav")}
         <div class="menu-setting-row">
@@ -687,12 +614,8 @@ async function renderPage(path: string): Promise<void> {
   });
 }
 const path = normalizePath(window.location.pathname);
-if (path === "/") {
-  initLanding();
-  initInteractions();
-} else if (path === "/home/") {
-  initHomeLanding();
-  initInteractions({ hearts: false });
+if (path === "/" || path === "/home/") {
+  window.location.replace(new URL("/main/", window.location.href).href);
 } else {
   document.querySelector(".scene")?.remove();
   await renderPage(path);

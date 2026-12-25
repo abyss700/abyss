@@ -28,6 +28,7 @@ export default defineConfig({
     transformIndexHtml: {
       order: "pre",
       handler(html) {
+        if (!html.includes('id="app"')) return html;
         return html.replace(
           "</head>",
           '<style>html,body{background:#050608}#app{visibility:hidden}</style><link rel="stylesheet" href="/src/site.css"></head>'
